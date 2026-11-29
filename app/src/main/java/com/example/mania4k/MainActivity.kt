@@ -146,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         titleCol.addView(appTitle)
         titleCol.addView(appSubtitle)
 
-        val settingsBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+        val settingsBtn = MaterialButton(this).apply {
             text = "Settings"
             typeface = googleSansBold
             cornerRadius = dp(24)
@@ -234,6 +234,290 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(12) }
             setOnClickListener { startGameplay(map) }
+        }
+
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+
+        val infoCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val titleText = TextView(this).apply {
+            text = map.title
+            textSize = 17f
+            typeface = googleSansBold
+            setTextColor(themePalette.onSurface)
+            maxLines = 1
+        }
+
+        val diffBadge = TextView(this).apply {
+            text = "[${map.version}] • ${map.notes.size} notes"
+            textSize = 13f
+            typeface = googleSansRegular
+            setTextColor(themePalette.onSurfaceVariant)
+            setPadding(0, dp(4), 0, 0)
+        }
+
+        infoCol.addView(titleText)
+        infoCol.addView(diffBadge)
+
+        val playChip = TextView(this).apply {
+            text = "PLAY"
+            textSize = 13f
+            typeface = googleSansBold
+            setTextColor(themePalette.onPrimaryContainer)
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(themePalette.primaryContainer)
+            }
+        }
+
+        row.addView(infoCol)
+        row.addView(playChip)
+        card.addView(row)
+        return card
+    }
+
+    private fun showSettingsScreen() {
+        rootContainer.removeAllViews()
+        val prefs = getSharedPreferences("mania_prefs", Context.MODE_PRIVATE)
+
+        var scrollSpeed = prefs.getFloat("scroll_speed", 1.15f)
+        var audioOffset = prefs.getInt("audio_offset", 0)
+        var hitboxAlpha = prefs.getFloat("hitbox_alpha", 0.35f)
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(36), dp(20), dp(20))
+            setBackgroundColor(themePalette.surface)
+        }
+
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(24) }
+        }
+
+        val backBtn = MaterialButton(this).apply {
+            text = "← Back"
+            typeface = googleSansBold
+            cornerRadius = dp(20)
+            backgroundTintList = ColorStateList.valueOf(themePalette.secondaryContainer)
+            setTextColor(themePalette.onSecondaryContainer)
+            setOnClickListener { showMainMenu() }
+        }
+
+        val title = TextView(this).apply {
+            text = "Settings"
+            textSize = 28f
+            typeface = googleSansBold
+            setTextColor(themePalette.onSurface)
+            setPadding(dp(16), 0, 0, 0)
+        }
+
+        topRow.addView(backBtn)
+        topRow.addView(title)
+        layout.addView(topRow)
+
+        layout.addView(createSliderCard(
+            title = "Note Scroll Speed",
+            initialValueText = String.format("%.2fx", scrollSpeed),
+            valueFrom = 0.5f,
+            valueTo = 2.5f,
+            stepSize = 0.05f,
+            currentValue = scrollSpeed
+        ) { newVal, label ->
+            scrollSpeed = newVal
+            label.text = String.format("%.2fx", newVal)
+            prefs.edit().putFloat("scroll_speed", newVal).apply()
+        })
+
+        layout.addView(createSliderCard(
+            title = "Audio Offset (ms)",
+            initialValueText = "${audioOffset} ms",
+            valueFrom = -200f,
+            valueTo = 200f,
+            stepSize = 5f,
+            currentValue = audioOffset.toFloat()
+        ) { newVal, label ->
+            audioOffset = newVal.toInt()
+            label.text = "$audioOffset ms"
+            prefs.edit().putInt("audio_offset", audioOffset).apply()
+        })
+
+        layout.addView(createSliderCard(
+            title = "Hit Box Brightness",
+            initialValueText = "${(hitboxAlpha * 100).toInt()}%",
+            valueFrom = 0.1f,
+            valueTo = 1.0f,
+            stepSize = 0.05f,
+            currentValue = hitboxAlpha
+        ) { newVal, label ->
+            hitboxAlpha = newVal
+            label.text = "${(newVal * 100).toInt()}%"
+            prefs.edit().putFloat("hitbox_alpha", newVal).apply()
+        })
+
+        rootContainer.addView(layout)
+    }
+
+    private fun createSliderCard(
+        title: String,
+        initialValueText: String,
+        valueFrom: Float,
+        valueTo: Float,
+        stepSize: Float,
+        currentValue: Float,
+        onChanged: (Float, TextView) -> Unit
+    ): View {
+        val card = MaterialCardView(this).apply {
+            radius = dp(24).toFloat()
+            cardElevation = 0f
+            setCardBackgroundColor(themePalette.surfaceContainer)
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(16) }
+        }
+
+        val inner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(14))
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val titleView = TextView(this).apply {
+            text = title
+            textSize = 16f
+            typeface = googleSansBold
+            setTextColor(themePalette.onSurface)
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val valueView = TextView(this).apply {
+            text = initialValueText
+            textSize = 15f
+            typeface = googleSansBold
+            setTextColor(themePalette.primary)
+        }
+
+        header.addView(titleView)
+        header.addView(valueView)
+
+        val slider = Slider(this).apply {
+            this.valueFrom = valueFrom
+            this.valueTo = valueTo
+            this.stepSize = stepSize
+            this.value = currentValue.coerceIn(valueFrom, valueTo)
+            thumbTintList = ColorStateList.valueOf(themePalette.primary)
+            trackActiveTintList = ColorStateList.valueOf(themePalette.primary)
+            trackInactiveTintList = ColorStateList.valueOf(themePalette.secondaryContainer)
+            addOnChangeListener { _, value, _ ->
+                onChanged(value, valueView)
+            }
+        }
+
+        inner.addView(header)
+        inner.addView(slider)
+        card.addView(inner)
+        return card
+    }
+
+    private fun startGameplay(map: Beatmap) {
+        val freshMap = OsuParser.parse(map.osuFile, map.osuFile.parentFile!!) ?: return
+        val prefs = getSharedPreferences("mania_prefs", Context.MODE_PRIVATE)
+        val scrollSpeed = prefs.getFloat("scroll_speed", 1.15f)
+        val audioOffset = prefs.getInt("audio_offset", 0)
+        val hitboxAlpha = prefs.getFloat("hitbox_alpha", 0.35f)
+
+        rootContainer.removeAllViews()
+        val gameView = ManiaGameView(
+            context = this,
+            palette = themePalette,
+            fontRegular = googleSansRegular,
+            fontBold = googleSansBold,
+            scrollSpeed = scrollSpeed,
+            audioOffsetMs = audioOffset,
+            hitboxAlpha = hitboxAlpha,
+            onExitClicked = { exitGameplayToMenu() }
+        )
+        activeGameView = gameView
+        rootContainer.addView(gameView)
+        gameView.startBeatmap(freshMap)
+    }
+
+    private fun exitGameplayToMenu() {
+        showMainMenu()
+    }
+
+    private fun importOszToLibrary(uri: Uri) {
+        try {
+            val songsRoot = File(filesDir, "beatmaps").apply { mkdirs() }
+            val songFolder = File(songsRoot, "song_${System.currentTimeMillis()}").apply { mkdirs() }
+
+            contentResolver.openInputStream(uri)?.use { inputStream ->
+                ZipInputStream(inputStream).use { zip ->
+                    var entry = zip.nextEntry
+                    while (entry != null) {
+                        if (!entry.isDirectory) {
+                            val outFile = File(songFolder, File(entry.name).name)
+                            FileOutputStream(outFile).use { out ->
+                                zip.copyTo(out)
+                            }
+                        }
+                        zip.closeEntry()
+                        entry = zip.nextEntry
+                    }
+                }
+            }
+
+            val osuFiles = songFolder.listFiles { f -> f.extension.equals("osu", true) }
+            if (osuFiles.isNullOrEmpty()) {
+                songFolder.deleteRecursively()
+                Toast.makeText(this, "No .osu beatmaps found inside file!", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            Toast.makeText(this, "Imported ${osuFiles.size} chart(s)!", Toast.LENGTH_SHORT).show()
+            showMainMenu()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Import error: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun loadSavedBeatmaps(): List<Beatmap> {
+        val songsRoot = File(filesDir, "beatmaps")
+        if (!songsRoot.exists()) return emptyList()
+
+        val result = mutableListOf<Beatmap>()
+        songsRoot.listFiles()?.forEach { folder ->
+            if (folder.isDirectory) {
+                folder.listFiles { f -> f.extension.equals("osu", true) }?.forEach { osuFile ->
+                    OsuParser.parse(osuFile, folder)?.let { map ->
+                        if (map.audioFile.exists()) result.add(map)
+                    }
+                }
+            }
+        }
+        return result.sortedBy { it.title.lowercase() }
+    }
+
+    override fun onPause() {
+        super.onPause()
+      tener { startGameplay(map) }
         }
 
         val row = LinearLayout(this).apply {
